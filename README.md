@@ -2,6 +2,11 @@
 
 Build a browsable repository catalog from Markdown notes exported from Obsidian. The Python tools use only the standard library. The example notes are synthetic.
 
+## Browse the public catalog
+
+- [GitHub Skill Audit on Vercel](https://github-skill-audit-report.vercel.app/) — stable public address.
+- [Verified catalog preview, 2 December 2026](https://github-skill-audit-report-851m5va8k-delements.vercel.app/) — 337 repositories across 18 categories.
+
 ## Quick start
 
 Run these commands from the checkout with Python 3.9 or later.
