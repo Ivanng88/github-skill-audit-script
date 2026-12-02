@@ -39,9 +39,12 @@ and an explicitly mapped Vercel secret from the private caller to release.
 The default `access: protected` requires Vercel Authentication for **All
 Deployments** and checks that both Vercel URLs challenge anonymous requests.
 Explicit `access: public` allows a release from `codex/github-skill-audit` to a
-Vercel project open to anonymous visitors. The workflow compares the deployed
-HTML with the staged HTML and requires HTTP 404 on private file routes at both
-Vercel URLs. Only rendered HTML is staged for either release mode.
+Vercel project open to anonymous visitors. Each run scans the staged release
+with a checksum-pinned Gitleaks binary. Findings block the workflow without
+printing scanned text or uploading a scan report. Only approved static pages
+and Vercel metadata are allowed in the release directory. The workflow compares
+the deployed HTML with the staged HTML and requires HTTP 404 on private file
+routes at both Vercel URLs.
 
 Set `include_transcripts: true` in public mode to add `/transcripts/`. The
 private caller supplies `data/public-transcripts.json` with schema

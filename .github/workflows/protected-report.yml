@@ -78,6 +78,9 @@ jobs:
         run: |
           python3 -B audit.py check
           python3 -B .github/scripts/protect_release.py stage "$RUNNER_TEMP/report-site" --access "$REPORT_ACCESS" --transcripts "$INCLUDE_TRANSCRIPTS"
+      - name: Scan the staged report for secrets
+        shell: bash
+        run: bash .github/scripts/scan_release.sh "$RUNNER_TEMP/report-site"
       - name: Install the deployment CLI
         if: inputs.deploy
         run: npm install --global --ignore-scripts vercel@67.0.0
