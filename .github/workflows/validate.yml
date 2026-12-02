@@ -23,3 +23,38 @@ jobs:
           python3 -B audit.py render
           python3 -B audit.py check
           python3 -B audit.py find example --json | python3 -c 'import json, sys; result = json.load(sys.stdin); assert result["matches"] == 1 and result["repos"][0]["repo"] == "example/demo"'
+      - name: Test the staged report secret scan
+        shell: bash
+        run: |
+          site="$RUNNER_TEMP/report-test"
+          printf '%s\n' '{"schema":"it-public-transcripts/v1","transcripts":[{"id":"example","source_url":"https://youtu.be/01234567890","provenance":"collector","partial":false,"text":"Synthetic transcript."}]}' > data/public-transcripts.json
+          python3 -B .github/scripts/protect_release.py stage "$site" --access public --transcripts true
+          printf '\n<!-- secrets, Prometheus/Grafana/Loki -->\n' >> "$site/.vercel/output/static/index.html"
+          bash .github/scripts/scan_release.sh "$site"
+
+          fixture_value='A7bX5nL9zQ2mV6wJ4rF8eC1tK3dH0pS5gY9u'
+          for relative_path in index.html transcripts/index.html; do
+            case "$relative_path" in
+              index.html) fake_token="ghp_$fixture_value" ;;
+              transcripts/index.html) fake_token="vcp_$fixture_value" ;;
+            esac
+            page="$site/.vercel/output/static/$relative_path"
+            cp "$page" "$RUNNER_TEMP/original-page.html"
+            printf '\n<!-- %s gitleaks:allow -->\n' "$fake_token" >> "$page"
+            scan_status=0
+            output=$(bash .github/scripts/scan_release.sh "$site" 2>&1) || scan_status=$?
+            test "$scan_status" -eq 23
+            grep -Fxq 'Gitleaks detected a potential secret in the staged report.' <<< "$output"
+            if grep -Fq "$fake_token" <<< "$output"; then
+              echo "The scanner exposed the fixture token in its output." >&2
+              exit 1
+            fi
+            mv "$RUNNER_TEMP/original-page.html" "$page"
+            printf 'Secret blocked with redacted output in %s\n' "$relative_path"
+          done
+
+          touch "$site/.vercel/output/static/unexpected.md"
+          preflight_status=0
+          output=$(python3 -B .github/scripts/protect_release.py preflight "$site" --access public --transcripts true 2>&1) || preflight_status=$?
+          test "$preflight_status" -eq 1
+          grep -Fq 'Deployment folder contains unexpected files' <<< "$output"
